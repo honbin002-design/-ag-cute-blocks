@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 const read=p=>fs.readFileSync(p,'utf8');
 const index=read('index.html'),boot=read('bootstrap-v0510.js');
@@ -30,6 +31,18 @@ for(const [base,count,size] of [
 ]){
   let total=0;for(let i=0;i<count;i++)total+=fs.statSync(base+String(i).padStart(3,'0')).size;
   assert.equal(total,size,base);
+}
+const candidateDir='assets/characters/candidate018/';
+const modelHash=createHash('sha256');
+for(let i=0;i<5;i++){
+  modelHash.update(fs.readFileSync(candidateDir+'hairsample-female.vrm.part'+String(i).padStart(3,'0')));
+}
+assert.equal(modelHash.digest('hex'),'adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979');
+for(const [name,sha] of [
+  ['AnimationLibrary_Godot_Standard.gltf','0ff075c7ad6855c5c2c37a171592ee8f0d6ab2f58259e2be77a9b63dd8027765'],
+  ['AnimationLibrary_Godot_Standard.bin','6e65377d81558333c4093dbb144a48fd19019343d82b1a3a7992a98ec0e0543c']
+]){
+  assert.equal(createHash('sha256').update(fs.readFileSync(candidateDir+name)).digest('hex'),sha,name);
 }
 const boy=fs.readFileSync('assets/characters/formal/boy005.glb');
 assert.equal(boy.readUInt32LE(0),0x46546c67);assert.equal(boy.readUInt32LE(8),boy.length);

@@ -4,13 +4,11 @@ import * as THREE from './vendor/three-0.180.0/build/three.module.js';
 import {GLTFLoader} from './vendor/three-0.180.0/examples/jsm/loaders/GLTFLoader.js';
 import {VRMLoaderPlugin,VRMUtils} from './vendor/three-vrm-3.4.4.module.js';
 
-// Both mirrors hold the exact donor recorded by the original Candidate 018 review.
-const DONOR_PATH='/3D-Avatar-Chatbot/c8c4e13d2c76038e53fdc02bd897d5850eb44cea/vendor/avatars/HairSample_Female.vrm';
-const DONOR_MIRRORS=['yosiwizman','DEVjhonlu'].map(owner=>`https://raw.githubusercontent.com/${owner}${DONOR_PATH}`);
+const ASSET_BASE='./assets/characters/candidate018/';
+const DONOR=ASSET_BASE+'hairsample-female.vrm';
+const DONOR_PARTS=5;
 const DONOR_SHA256='adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979';
-const DONOR=DONOR_MIRRORS[0];
-const UAL_BASE='https://raw.githubusercontent.com/J-Ponzo/gltf-universal-animation-library/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF/';
-const UAL1=UAL_BASE+'AnimationLibrary_Godot_Standard.gltf';
+const UAL1=ASSET_BASE+'AnimationLibrary_Godot_Standard.gltf';
 const cache=new Map();
 async function fetchBytes(url,timeout=60000){
   const response=await fetch(url,{signal:AbortSignal.timeout(timeout)});
@@ -18,17 +16,18 @@ async function fetchBytes(url,timeout=60000){
   return response.arrayBuffer();
 }
 async function fetchDonor(){
-  let failure;
-  for(const url of DONOR_MIRRORS){
-    try{
-      const bytes=await fetchBytes(url,20000);
-      const digest=await crypto.subtle.digest('SHA-256',bytes);
-      const checksum=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-      if(checksum!==DONOR_SHA256)throw Error('Candidate 018 模型完整性驗證失敗');
-      return bytes;
-    }catch(error){failure=error}
+  const parts=await Promise.all(Array.from({length:DONOR_PARTS},(_,i)=>
+    fetchBytes(DONOR+'.part'+String(i).padStart(3,'0'))));
+  const bytes=new Uint8Array(parts.reduce((total,part)=>total+part.byteLength,0));
+  let offset=0;
+  for(const part of parts){
+    bytes.set(new Uint8Array(part),offset);
+    offset+=part.byteLength;
   }
-  throw new Error('Candidate 018 模型來源無法讀取',{cause:failure});
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  const checksum=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  if(checksum!==DONOR_SHA256)throw Error('Candidate 018 模型完整性驗證失敗');
+  return bytes.buffer;
 }
 async function load(loader,url){
   let pending=cache.get(url);

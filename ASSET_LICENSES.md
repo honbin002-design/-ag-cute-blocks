@@ -21,7 +21,10 @@ Quaternius Universal Base Characters and Modular Character Outfits are documente
 
 ## Candidate 018
 
-HairSample_Female is a VRoid sample by pixiv Inc. The recovered donor embeds CC0,
-allows use by everyone, and matches the SHA-256 recorded in AG's 2026-09-10
-Candidate 018 evidence. The game checks that digest for either pinned mirror.
-The existing UAL animation source remains pinned independently.
+HairSample_Female is a VRoid sample by pixiv Inc. The recovered donor embeds CC0
+and matches the SHA-256 recorded in AG's 2026-09-10 visual evidence. The release
+serves the five original byte parts from its own origin and verifies their joined
+SHA-256 before parsing.
+
+The paired [Universal Animation Library Godot Standard source](https://github.com/J-Ponzo/gltf-universal-animation-library/tree/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF)
+is CC0. The glTF and BIN are the original files from the same visual evidence.
