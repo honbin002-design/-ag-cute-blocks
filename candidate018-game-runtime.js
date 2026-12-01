@@ -4,11 +4,42 @@ import * as THREE from './vendor/three-0.180.0/build/three.module.js';
 import {GLTFLoader} from './vendor/three-0.180.0/examples/jsm/loaders/GLTFLoader.js';
 import {VRMLoaderPlugin,VRMUtils} from './vendor/three-vrm-3.4.4.module.js';
 
-const DONOR='https://raw.githubusercontent.com/ruslanmv/3D-Avatar-Chatbot/c8c4e13d2c76038e53fdc02bd897d5850eb44cea/vendor/avatars/HairSample_Female.vrm';
+// Both mirrors hold the exact donor recorded by the original Candidate 018 review.
+const DONOR_PATH='/3D-Avatar-Chatbot/c8c4e13d2c76038e53fdc02bd897d5850eb44cea/vendor/avatars/HairSample_Female.vrm';
+const DONOR_MIRRORS=['yosiwizman','DEVjhonlu'].map(owner=>`https://raw.githubusercontent.com/${owner}${DONOR_PATH}`);
+const DONOR_SHA256='adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979';
+const DONOR=DONOR_MIRRORS[0];
 const UAL_BASE='https://raw.githubusercontent.com/J-Ponzo/gltf-universal-animation-library/e24c23cf2a1323488a3faa226ea7ea21f644b73e/glTF/';
 const UAL1=UAL_BASE+'AnimationLibrary_Godot_Standard.gltf';
 const cache=new Map();
-async function load(loader,url){let p=cache.get(url);if(!p){p=fetch(url,{signal:AbortSignal.timeout(60000)}).then(r=>{if(!r.ok)throw Error('角色來源讀取失敗 '+r.status);return r.arrayBuffer()});cache.set(url,p);p.catch(()=>cache.delete(url))}const bytes=await p;return new Promise((resolve,reject)=>loader.parse(bytes.slice(0),url.slice(0,url.lastIndexOf('/')+1),resolve,reject))}
+async function fetchBytes(url,timeout=60000){
+  const response=await fetch(url,{signal:AbortSignal.timeout(timeout)});
+  if(!response.ok)throw Error('角色來源讀取失敗 '+response.status);
+  return response.arrayBuffer();
+}
+async function fetchDonor(){
+  let failure;
+  for(const url of DONOR_MIRRORS){
+    try{
+      const bytes=await fetchBytes(url,20000);
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      const checksum=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+      if(checksum!==DONOR_SHA256)throw Error('Candidate 018 模型完整性驗證失敗');
+      return bytes;
+    }catch(error){failure=error}
+  }
+  throw new Error('Candidate 018 模型來源無法讀取',{cause:failure});
+}
+async function load(loader,url){
+  let pending=cache.get(url);
+  if(!pending){
+    pending=url===DONOR?fetchDonor():fetchBytes(url);
+    cache.set(url,pending);
+    pending.catch(()=>cache.delete(url));
+  }
+  const bytes=await pending;
+  return new Promise((resolve,reject)=>loader.parse(bytes.slice(0),url.slice(0,url.lastIndexOf('/')+1),resolve,reject));
+}
 
 const legacy={hips:'DEF-hips',spine:'DEF-spine.001',chest:'DEF-spine.002',upperChest:'DEF-spine.003',neck:'DEF-neck',head:'DEF-head',leftShoulder:'DEF-shoulder.L',leftUpperArm:'DEF-upper_arm.L',leftLowerArm:'DEF-forearm.L',leftHand:'DEF-hand.L',rightShoulder:'DEF-shoulder.R',rightUpperArm:'DEF-upper_arm.R',rightLowerArm:'DEF-forearm.R',rightHand:'DEF-hand.R',leftUpperLeg:'DEF-thigh.L',leftLowerLeg:'DEF-shin.L',leftFoot:'DEF-foot.L',leftToes:'DEF-toe.L',rightUpperLeg:'DEF-thigh.R',rightLowerLeg:'DEF-shin.R',rightFoot:'DEF-foot.R',rightToes:'DEF-toe.R'};
 for(const [side,S] of [['left','L'],['right','R']])for(const [f,ff] of [['Thumb','thumb'],['Index','f_index'],['Middle','f_middle'],['Ring','f_ring'],['Little','f_pinky']])for(const [k,seg] of [['Proximal','01'],['Intermediate','02'],['Distal','03']])legacy[side+f+k]=`DEF-${ff}.${seg}.${S}`;

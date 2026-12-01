@@ -18,3 +18,10 @@ Variant note: runtime51 uses Rogue for the girl technical variant and Barbarian 
 ## Candidate modular source reviewed — not integrated
 
 Quaternius Universal Base Characters and Modular Character Outfits are documented by the author as CC0 and designed for separate base/outfit composition. They are a candidate zero-cost technical route only; no Quaternius binary is currently shipped in AG Cute Blocks, and the current KayKit source remains the deployed technical proof.
+
+## Candidate 018
+
+HairSample_Female is a VRoid sample by pixiv Inc. The recovered donor embeds CC0,
+allows use by everyone, and matches the SHA-256 recorded in AG's 2026-09-10
+Candidate 018 evidence. The game checks that digest for either pinned mirror.
+The existing UAL animation source remains pinned independently.
